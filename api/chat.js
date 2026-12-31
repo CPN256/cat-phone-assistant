@@ -15,18 +15,15 @@ function clientKey(req) {
 }
 
 function extractText(data) {
-  if (typeof data?.output_text === "string" && data.output_text.trim()) {
-    return data.output_text.trim();
+  const candidateParts = data?.candidates?.[0]?.content?.parts;
+  if (Array.isArray(candidateParts)) {
+    return candidateParts.filter(part => typeof part?.text === "string").map(part => part.text).join("\n").trim();
   }
-
+  if (typeof data?.output_text === "string" && data.output_text.trim()) return data.output_text.trim();
   const steps = Array.isArray(data?.steps) ? data.steps : [];
-  return steps
-    .filter(step => step.type === "model_output" && Array.isArray(step.content))
-    .flatMap(step => step.content)
-    .filter(part => part.type === "text" && typeof part.text === "string")
-    .map(part => part.text)
-    .join("\n")
-    .trim();
+  return steps.filter(step => step.type === "model_output" && Array.isArray(step.content))
+    .flatMap(step => step.content).filter(part => part.type === "text" && typeof part.text === "string")
+    .map(part => part.text).join("\n").trim();
 }
 
 module.exports = async function handler(req, res) {
@@ -54,20 +51,18 @@ module.exports = async function handler(req, res) {
   else previous.count += 1;
 
   try {
-    const upstream = await fetch("https://generativelanguage.googleapis.com/v1beta/interactions", {
+    const upstream = await fetch("https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(process.env.GEMINI_MODEL || "gemini-3.8-flash")}:generateContent", {
       method: "POST",
       headers: {
         "x-goog-api-key": apiKey,
         "Content-Type": "application/json"
       },
       body: JSON.stringify({
-        model: process.env.GEMINI_MODEL || "gemini-3.8-flash",
-        system_instruction: "You are CAT, a helpful Android personal assistant. Give clear, accurate, age-appropriate answers. You cannot directly control the phone from this endpoint. Never claim to have performed a device action. If a request requires a phone action, explain that the native CAT app must handle it and the user must confirm sensitive actions. Be concise and state uncertainty when needed.",
-        input: message,
-        store: false,
-        generation_config: {
-          max_output_tokens: 600
-        }
+        systemInstruction: {
+          parts: [{ text: "You are CAT, a helpful Android personal assistant. Give clear, accurate, age-appropriate answers. You cannot directly control the phone from this endpoint. Never claim to have performed a device action. If a request requires a phone action, explain that the native CAT app must handle it and the user must confirm sensitive actions. Be concise and state uncertainty when needed." }]
+        },
+        contents: [{ role: "user", parts: [{ text: message }] }],
+        generationConfig: { maxOutputTokens: 600, temperature: 0.4 }
       }),
       signal: AbortSignal.timeout(30000)
     });

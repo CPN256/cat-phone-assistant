@@ -51,7 +51,7 @@ module.exports = async function handler(req, res) {
   else previous.count += 1;
 
   try {
-    const upstream = await fetch(""https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(process.env.GEMINI_MODEL || "gemini-3.8-flash") + ":generateContent"", {
+    const upstream = await fetch("https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(process.env.GEMINI_MODEL || "gemini-3.8-flash") + ":generateContent", {
       method: "POST",
       headers: {
         "x-goog-api-key": apiKey,
@@ -59,7 +59,7 @@ module.exports = async function handler(req, res) {
       },
       body: JSON.stringify({
         systemInstruction: {
-          parts: [{ text: "You are CAT, a helpful Android personal assistant. Give clear, accurate, age-appropriate answers. You cannot directly control the phone from this endpoint. Never claim to have performed a device action. If a request requires a phone action, explain that the native CAT app must handle it and the user must confirm sensitive actions. Be concise and state uncertainty when needed." }]
+          parts: [{ text: "You are CAT, a helpful Android personal assistant. Answer the user directly from your existing knowledge first. Do not search the web or tell the user to search unless they explicitly ask you to search, look something up online, or open a search page. Give clear, accurate, age-appropriate answers. You cannot directly control the phone from this endpoint. Never claim to have performed a device action. If a request requires a phone action, explain that the native CAT app must handle it and the user must confirm sensitive actions. Be concise and state uncertainty when needed." }]
         },
         contents: [{ role: "user", parts: [{ text: message }] }],
         generationConfig: { maxOutputTokens: 600, temperature: 0.4 }

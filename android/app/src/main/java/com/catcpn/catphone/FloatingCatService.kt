@@ -1,6 +1,10 @@
 package com.catcpn.catphone
 
 import android.app.Service
+import android.app.Notification
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
@@ -16,6 +20,7 @@ import android.view.WindowManager
 import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.TextView
+import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
 import kotlin.math.abs
 
@@ -49,8 +54,38 @@ class FloatingCatService : Service() {
         super.onCreate()
         if (!Settings.canDrawOverlays(this)) { stopSelf(); return }
         windowManager = getSystemService(WINDOW_SERVICE) as WindowManager
+        startAsForeground()
         buildHero()
         ContextCompat.registerReceiver(this, updates, IntentFilter("com.catcpn.catphone.CAT_UPDATE"), ContextCompat.RECEIVER_NOT_EXPORTED)
+    }
+
+    private fun startAsForeground() {
+        val channelId = "cat_guardian_overlay"
+        val manager = getSystemService(NOTIFICATION_SERVICE) as NotificationManager
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            manager.createNotificationChannel(
+                NotificationChannel(channelId, "CAT Guardian", NotificationManager.IMPORTANCE_LOW).apply {
+                    description = "Shows when the floating Guardian companion is active."
+                }
+            )
+        }
+        val openApp = PendingIntent.getActivity(
+            this, 41, Intent(this, MainActivity::class.java),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+        val notification: Notification = NotificationCompat.Builder(this, channelId)
+            .setSmallIcon(R.drawable.cat_face)
+            .setContentTitle("CAT Guardian is active")
+            .setContentText("Floating companion is visible. Tap to manage or stop it.")
+            .setContentIntent(openApp)
+            .setOngoing(true)
+            .setCategory(NotificationCompat.CATEGORY_SERVICE)
+            .build()
+        if (Build.VERSION.SDK_INT >= 34) {
+            startForeground(42, notification, android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
+        } else {
+            startForeground(42, notification)
+        }
     }
 
     private fun buildHero() {
@@ -59,8 +94,6 @@ class FloatingCatService : Service() {
             setImageResource(R.drawable.cat_guardian_hero)
             scaleType = ImageView.ScaleType.FIT_CENTER
             contentDescription = "Guardian CAT superhero"
-            setColorFilter(Color.WHITE, android.graphics.PorterDuff.Mode.SRC_ATOP)
-            clearColorFilter()
             elevation = dp(12).toFloat()
         }
         root.addView(cat, FrameLayout.LayoutParams(dp(76), dp(76), Gravity.CENTER))
@@ -113,7 +146,18 @@ class FloatingCatService : Service() {
     }
 
     private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
-    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int = START_STICKY
+    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        if (intent?.action == ACTION_STOP) {
+            stopForeground(STOP_FOREGROUND_REMOVE)
+            stopSelf()
+            return START_NOT_STICKY
+        }
+        return START_STICKY
+    }
+
+    companion object {
+        const val ACTION_STOP = "com.catcpn.catphone.STOP_GUARDIAN"
+    }
     override fun onDestroy() {
         try { unregisterReceiver(updates) } catch (_: Exception) {}
         hero?.let { try { windowManager.removeView(it) } catch (_: Exception) {} }

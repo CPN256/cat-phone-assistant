@@ -3,6 +3,10 @@ plugins {
     id("org.jetbrains.kotlin.android")
     id("org.jetbrains.kotlin.plugin.compose")
 }
+
+val catBrainUrl = providers.gradleProperty("CAT_BRAIN_URL").orElse("").get()
+val escapedCatBrainUrl = catBrainUrl.replace("\\", "\\\\").replace("\"", "\\\"")
+
 android {
     namespace = "com.catcpn.catphone"
     compileSdk = 35
@@ -10,15 +14,19 @@ android {
         applicationId = "com.catcpn.catphone"
         minSdk = 26
         targetSdk = 35
-        versionCode = 2
-        versionName = "1.1.0"
+        versionCode = 3
+        versionName = "1.2.0"
+        buildConfigField("String", "CAT_BRAIN_URL", "\"$escapedCatBrainUrl\"")
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
     kotlinOptions { jvmTarget = "17" }
-    buildFeatures { compose = true }
+    buildFeatures {
+        compose = true
+        buildConfig = true
+    }
 }
 dependencies {
     val composeBom = platform("androidx.compose:compose-bom:2024.12.01")

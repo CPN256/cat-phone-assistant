@@ -133,7 +133,14 @@ class VoiceService : Service(), RecognitionListener {
             command.contains("open settings") || command == "settings" -> openSystem(android.provider.Settings.ACTION_SETTINGS, "system")
             command.contains("go home") || command == "home screen" -> goHome()
             command == "help" || command.contains("what can you do") || command.contains("list commands") -> showHelp()
-            else -> updateStatus("I heard that request, but I don't have a safe working action for it yet. Say “CAT help” for supported commands.")
+            else -> askOnlineBrain(command)
+        }
+    }
+
+    private fun askOnlineBrain(command: String) {
+        updateStatus("Thinking with CAT's online brain...")
+        CatBrainClient.ask(command) { answer, error ->
+            updateStatus(answer ?: error ?: "CAT could not answer that request right now.")
         }
     }
 

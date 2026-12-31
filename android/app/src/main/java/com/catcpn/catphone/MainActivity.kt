@@ -122,10 +122,20 @@ class MainActivity : ComponentActivity() {
 
                         Spacer(Modifier.height(10.dp))
                         OutlinedButton(
-                            onClick = { if (Settings.canDrawOverlays(this@MainActivity)) { startFloatingCat(); floatingEnabled = true } else startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName"))) },
+                            onClick = {
+                                if (floatingEnabled) {
+                                    stopService(Intent(this@MainActivity, FloatingCatService::class.java))
+                                    floatingEnabled = false
+                                } else if (Settings.canDrawOverlays(this@MainActivity)) {
+                                    startFloatingCat()
+                                    floatingEnabled = true
+                                } else {
+                                    startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName")))
+                                }
+                            },
                             modifier = Modifier.fillMaxWidth().height(48.dp),
                             shape = RoundedCornerShape(16.dp)
-                        ) { Text(if (floatingEnabled) "GUARDIAN FLOATING ENABLED" else "ENABLE FLOATING GUARDIAN") }
+                        ) { Text(if (floatingEnabled) "STOP FLOATING GUARDIAN" else "ENABLE FLOATING GUARDIAN") }
 
                         Spacer(Modifier.height(20.dp))
                         Text("QUICK ACTIONS", color = Neon, fontSize = 12.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp, modifier = Modifier.align(Alignment.Start))
@@ -184,7 +194,7 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onResume() { super.onResume(); if (Settings.canDrawOverlays(this)) startFloatingCat() }
-    private fun startFloatingCat() { if (Settings.canDrawOverlays(this)) startService(Intent(this, FloatingCatService::class.java)) }
+    private fun startFloatingCat() { if (Settings.canDrawOverlays(this)) ContextCompat.startForegroundService(this, Intent(this, FloatingCatService::class.java)) }
     private fun requestVoicePermission() {
         val permissions = mutableListOf(Manifest.permission.RECORD_AUDIO, Manifest.permission.CAMERA)
         if (Build.VERSION.SDK_INT >= 33) permissions.add(Manifest.permission.POST_NOTIFICATIONS)

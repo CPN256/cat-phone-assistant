@@ -84,7 +84,7 @@ class MainActivity : ComponentActivity() {
                         Surface(color = Color(0x5522FF66), shape = RoundedCornerShape(26.dp), modifier = Modifier.fillMaxWidth()) {
                             Column(Modifier.padding(vertical = 12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                                 Image(
-                                    painter = painterResource(R.drawable.cat_guardian_hero),
+                                    painter = painterResource(R.drawable.cat_guardian_real),
                                     contentDescription = "The Guardian CAT superhero",
                                     modifier = Modifier.size(178.dp)
                                 )

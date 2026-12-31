@@ -91,7 +91,71 @@ class VoiceService : Service(), RecognitionListener {
         if (running) scheduleRestart()
     }
 
+    // Route only clearly actionable, locally supported phone commands to Android.
+    // Questions, explanations, writing requests and general conversation go to Gemini.
+    private fun isPhoneCommand(command: String): Boolean {
+        val c = command.trim().lowercase(Locale.ROOT)
+        return c.startsWith("open ") ||
+            c.startsWith("launch ") ||
+            c.startsWith("start app ") ||
+            c.startsWith("run app ") ||
+            c.startsWith("search for ") ||
+            c.startsWith("search the web for ") ||
+            c.startsWith("google ") ||
+            c.startsWith("look up ") ||
+            c.startsWith("open website ") ||
+            c.startsWith("go to ") ||
+            c.startsWith("visit ") ||
+            c.startsWith("call ") ||
+            c.startsWith("phone ") ||
+            c.startsWith("text message ") ||
+            c.startsWith("send sms ") ||
+            c.startsWith("share on whatsapp ") ||
+            c.startsWith("whatsapp ") ||
+            c.startsWith("set alarm ") ||
+            c.startsWith("wake me at ") ||
+            c.startsWith("set timer ") ||
+            c.startsWith("start timer ") ||
+            c.startsWith("navigate to ") ||
+            c.startsWith("directions to ") ||
+            c.startsWith("find directions to ") ||
+            c.startsWith("weather ") ||
+            c.startsWith("take a note ") ||
+            c.startsWith("note ") ||
+            c.startsWith("remember this ") ||
+            c.startsWith("email ") ||
+            c.startsWith("compose email ") ||
+            c.startsWith("add calendar event ") ||
+            c.startsWith("create calendar event ") ||
+            c == "battery status" ||
+            c.contains("battery level") ||
+            c == "how much battery" ||
+            c == "time" || c.contains("what time") ||
+            c == "date" || c.contains("what date") || c.contains("what day") ||
+            c.contains("volume up") || c.contains("turn up the volume") || c == "increase volume" ||
+            c.contains("volume down") || c.contains("turn down the volume") || c == "decrease volume" ||
+            c.contains("mute volume") || c == "mute" || c.contains("unmute") ||
+            c.contains("turn on flashlight") || c.contains("switch on flashlight") ||
+            c.contains("turn flashlight on") || c.contains("switch flashlight on") || c == "torch on" ||
+            c.contains("turn off flashlight") || c.contains("switch off flashlight") ||
+            c.contains("turn flashlight off") || c.contains("switch flashlight off") || c == "torch off" ||
+            c.contains("open camera") || c.contains("open calculator") ||
+            c.contains("wifi settings") || c.contains("wi-fi settings") ||
+            c.contains("bluetooth settings") || c.contains("display settings") ||
+            c.contains("screen settings") || c.contains("sound settings") ||
+            c.contains("battery settings") || c.contains("location settings") ||
+            c.contains("notification settings") || c.contains("open settings") || c == "settings" ||
+            c.contains("go home") || c == "home screen" ||
+            c == "help" || c.contains("what can you do") || c.contains("list commands") ||
+            c.contains("stop listening") || c.contains("stop background listening") ||
+            c.contains("hello cat") || c == "hey cat" || c == "wake up cat"
+    }
+
     private fun processCommand(command: String) {
+        if (!isPhoneCommand(command)) {
+            askOnlineBrain(command)
+            return
+        }
         when {
             command.contains("hello cat") || command == "hey cat" || command == "wake up cat" -> wakeCat()
             command.contains("stop listening") || command.contains("stop background listening") -> { updateStatus("Voice listening is now stopped."); stopSelf() }

@@ -169,8 +169,8 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun openSearch() {
-        try { startActivity(Intent(Intent.ACTION_WEB_SEARCH).putExtra("query", " ").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
-        catch (_: Exception) { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://www.google.com")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+        try { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://www.google.com")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+        catch (_: Exception) { android.widget.Toast.makeText(this, "No browser is available.", android.widget.Toast.LENGTH_SHORT).show() }
     }
     private fun openDialer() { try { startActivity(Intent(Intent.ACTION_DIAL)) } catch (_: Exception) {} }
     private fun openSettings() { try { startActivity(Intent(Settings.ACTION_SETTINGS)) } catch (_: Exception) {} }
@@ -186,7 +186,7 @@ class MainActivity : ComponentActivity() {
     override fun onResume() { super.onResume(); if (Settings.canDrawOverlays(this)) startFloatingCat() }
     private fun startFloatingCat() { if (Settings.canDrawOverlays(this)) startService(Intent(this, FloatingCatService::class.java)) }
     private fun requestVoicePermission() {
-        val permissions = mutableListOf(Manifest.permission.RECORD_AUDIO)
+        val permissions = mutableListOf(Manifest.permission.RECORD_AUDIO, Manifest.permission.CAMERA)
         if (Build.VERSION.SDK_INT >= 33) permissions.add(Manifest.permission.POST_NOTIFICATIONS)
         val missing = permissions.filter { ContextCompat.checkSelfPermission(this, it) != PackageManager.PERMISSION_GRANTED }
         if (missing.isEmpty()) startCatService() else permissionLauncher.launch(missing.toTypedArray())

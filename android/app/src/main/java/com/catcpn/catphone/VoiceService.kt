@@ -8,12 +8,15 @@ import android.os.IBinder
 import android.speech.RecognitionListener
 import android.speech.RecognizerIntent
 import android.speech.SpeechRecognizer
+import android.speech.tts.TextToSpeech
 import androidx.core.app.NotificationCompat
 import java.util.Locale
 
 class VoiceService : Service(), RecognitionListener {
     private var recognizer: SpeechRecognizer? = null
     private var restarting = false
+    private var tts: TextToSpeech? = null
+    @Volatile private var ttsReady = false
     private val channelId = "cat_voice_status"
     companion object { @Volatile var running = false }
 
@@ -22,6 +25,10 @@ class VoiceService : Service(), RecognitionListener {
         createChannel()
         startForeground(41, statusNotification())
         running = true
+        tts = TextToSpeech(applicationContext) { status ->
+            ttsReady = status == TextToSpeech.SUCCESS
+            if (ttsReady) tts?.language = Locale.getDefault()
+        }
         beginRecognition()
     }
 
@@ -83,6 +90,7 @@ class VoiceService : Service(), RecognitionListener {
             .setContentTitle("CAT is awake").setContentText("Tap to open CAT's cinematic command centre.")
             .setPriority(NotificationCompat.PRIORITY_HIGH).setAutoCancel(true).setContentIntent(pending).build()
         getSystemService(NotificationManager::class.java).notify(42, notification)
+        speak("Hello. CAT is awake. How can I help you?")
         updateStatus("Wake phrase detected. Tap the CAT is awake notification to open CAT.")
     }
 
@@ -100,7 +108,12 @@ class VoiceService : Service(), RecognitionListener {
         }
     }
 
+    private fun speak(message: String) {
+        if (ttsReady) tts?.speak(message, TextToSpeech.QUEUE_FLUSH, null, "cat-reply-${System.currentTimeMillis()}")
+    }
+
     private fun updateStatus(message: String) {
+        speak(message)
         val notification = NotificationCompat.Builder(this, channelId).setSmallIcon(android.R.drawable.ic_btn_speak_now)
             .setContentTitle("CAT voice assistant").setContentText(message.take(110)).setOngoing(true).build()
         getSystemService(NotificationManager::class.java).notify(41, notification)
@@ -125,6 +138,9 @@ class VoiceService : Service(), RecognitionListener {
         recognizer?.cancel()
         recognizer?.destroy()
         recognizer = null
+        tts?.stop()
+        tts?.shutdown()
+        tts = null
         super.onDestroy()
     }
     override fun onBind(intent: Intent?): IBinder? = null

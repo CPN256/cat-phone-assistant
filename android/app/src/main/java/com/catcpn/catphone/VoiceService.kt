@@ -83,7 +83,7 @@ class VoiceService : Service(), RecognitionListener {
             phrase.startsWith("what time") -> updateStatus("It is " + java.text.SimpleDateFormat("h:mm a", Locale.getDefault()).format(java.util.Date()))
             phrase.startsWith("what date") || phrase.startsWith("what day") -> updateStatus("Today is " + java.text.SimpleDateFormat("EEEE, d MMMM", Locale.getDefault()).format(java.util.Date()))
             phrase == "help" || phrase.contains("what can you do") -> updateStatus("Try: Hello CAT, open [app name], what time is it, or stop listening.")
-            phrase.isNotBlank() -> updateStatus("Heard: " + phrase.take(90))
+            phrase.isNotBlank() -> { /* Ignore unsupported speech instead of repeating the command. */ }
         }
         scheduleRestart()
     }

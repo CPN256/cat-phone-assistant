@@ -8,6 +8,8 @@ import android.content.IntentFilter
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
+import android.provider.Settings
+import android.net.Uri
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
@@ -45,6 +47,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         setContent {
             var listening by remember { mutableStateOf(VoiceService.running) }
+            var floatingEnabled by remember { mutableStateOf(Settings.canDrawOverlays(this@MainActivity)) }
             var cinematic by remember { mutableStateOf(intent.getBooleanExtra("cat_wake", false)) }
             var booting by remember { mutableStateOf(true) }
             var celebrating by remember { mutableStateOf(false) }
@@ -62,7 +65,7 @@ class MainActivity : ComponentActivity() {
                 ContextCompat.registerReceiver(context, receiver, filter, ContextCompat.RECEIVER_NOT_EXPORTED)
                 onDispose { context.unregisterReceiver(receiver) }
             }
-            LaunchedEffect(Unit) { delay(1600); booting = false }
+            LaunchedEffect(Unit) { delay(1600); booting = false; if (Settings.canDrawOverlays(this@MainActivity)) startFloatingCat() }
             LaunchedEffect(celebrating) {
                 if (celebrating) { delay(2600); celebrating = false }
             }
@@ -109,7 +112,7 @@ class MainActivity : ComponentActivity() {
                         Spacer(Modifier.height(14.dp))
                         Surface(color = Color(0xCC102015), shape = RoundedCornerShape(20.dp), tonalElevation = 3.dp) {
                             Text(
-                                if (booting) "Starting systems... I will be right here." else catMessage,
+                                if (booting) "Guardian systems online." else catMessage,
                                 color = Color(0xFFE2F6DF), fontSize = 14.sp,
                                 modifier = Modifier.padding(horizontal = 18.dp, vertical = 14.dp)
                             )
@@ -129,8 +132,11 @@ class MainActivity : ComponentActivity() {
                             celebrating = true
                             catMessage = "Task complete! That deserves a celebration!"
                         }) { Text("Preview task-complete celebration") }
-                        Spacer(Modifier.height(16.dp))
-                        Text("Say “Hello CAT” when voice activation is enabled. CAT replies aloud and shows messages here.", color = Color(0xFF8FA18F), fontSize = 12.sp)
+                        Spacer(Modifier.height(12.dp))
+                        Button(onClick = { if (Settings.canDrawOverlays(this@MainActivity)) { startFloatingCat(); floatingEnabled = true } else startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName"))) }) { Text(if (floatingEnabled) "GUARDIAN CAT IS FLOATING" else "ENABLE FLOATING GUARDIAN") }
+                        OutlinedButton(onClick = { stopService(Intent(this@MainActivity, FloatingCatService::class.java)); floatingEnabled = false }) { Text("HIDE FLOATING CAT") }
+                        Spacer(Modifier.height(8.dp))
+                        Text("Give CAT a task. It will carry out supported commands and report the result.", color = Color(0xFF8FA18F), fontSize = 12.sp)
                         Spacer(Modifier.height(8.dp))
                         Text("Microphone use stays visible in Android's foreground-service notification. CAT cannot wake a powered-off phone or bypass the lock screen.", color = Color(0xFF8FA18F), fontSize = 11.sp)
                     }
@@ -138,6 +144,10 @@ class MainActivity : ComponentActivity() {
             }
         }
     }
+
+    override fun onResume() { super.onResume(); if (Settings.canDrawOverlays(this)) startFloatingCat() }
+
+    private fun startFloatingCat() { if (Settings.canDrawOverlays(this)) startService(Intent(this, FloatingCatService::class.java)) }
 
     private fun requestVoicePermission() {
         val permissions = mutableListOf(Manifest.permission.RECORD_AUDIO)

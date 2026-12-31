@@ -81,7 +81,7 @@ class VoiceService : Service(), RecognitionListener {
         val phrase = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull()?.trim()?.lowercase(Locale.getDefault()).orEmpty()
         val normalized = phrase
             .replace(Regex("^(hey\\s+)?cat[,:]?\\s*"), "")
-            .replace(Regex("^(please\\s+)"), "")
+            .replace(Regex("^(please\\s+|can you\\s+|could you\\s+|would you\\s+|i want you to\\s+)"), "")
         if (normalized.isNotBlank()) processCommand(normalized)
         if (running) scheduleRestart()
     }
@@ -92,6 +92,9 @@ class VoiceService : Service(), RecognitionListener {
             command.contains("stop listening") || command.contains("stop background listening") -> { updateStatus("Voice listening is now stopped."); stopSelf() }
             command.startsWith("open ") -> openInstalledApp(command.removePrefix("open ").trim())
             command.startsWith("launch ") -> openInstalledApp(command.removePrefix("launch ").trim())
+            command.startsWith("start app ") -> openInstalledApp(command.removePrefix("start app ").trim())
+            command.startsWith("run app ") -> openInstalledApp(command.removePrefix("run app ").trim())
+            command.startsWith("start ") -> openInstalledApp(command.removePrefix("start ").trim())
             command.startsWith("search for ") -> searchWeb(command.removePrefix("search for ").trim())
             command.startsWith("search the web for ") -> searchWeb(command.removePrefix("search the web for ").trim())
             command.startsWith("google ") -> searchWeb(command.removePrefix("google ").trim())
@@ -115,12 +118,12 @@ class VoiceService : Service(), RecognitionListener {
             command.contains("battery level") || command == "battery status" || command == "how much battery" -> reportBattery()
             command.contains("what time") || command == "time" -> updateStatus("It is " + java.text.SimpleDateFormat("h:mm a", Locale.getDefault()).format(java.util.Date()))
             command.contains("what date") || command.contains("what day") || command == "date" -> updateStatus("Today is " + java.text.SimpleDateFormat("EEEE, d MMMM yyyy", Locale.getDefault()).format(java.util.Date()))
-            command.contains("volume up") || command == "increase volume" -> changeVolume(AudioManager.ADJUST_RAISE, "Volume increased.")
-            command.contains("volume down") || command == "decrease volume" -> changeVolume(AudioManager.ADJUST_LOWER, "Volume decreased.")
+            command.contains("volume up") || command.contains("turn up the volume") || command == "increase volume" -> changeVolume(AudioManager.ADJUST_RAISE, "Volume increased.")
+            command.contains("volume down") || command.contains("turn down the volume") || command == "decrease volume" -> changeVolume(AudioManager.ADJUST_LOWER, "Volume decreased.")
             command.contains("mute volume") || command == "mute" -> changeVolume(AudioManager.ADJUST_MUTE, "Media volume muted.")
             command.contains("unmute") -> changeVolume(AudioManager.ADJUST_UNMUTE, "Media volume unmuted.")
-            command.contains("turn on flashlight") || command.contains("switch on flashlight") || command.contains("torch on") -> setFlashlight(true)
-            command.contains("turn off flashlight") || command.contains("switch off flashlight") || command.contains("torch off") -> setFlashlight(false)
+            command.contains("turn on flashlight") || command.contains("switch on flashlight") || command.contains("turn flashlight on") || command.contains("switch flashlight on") || command == "torch on" -> setFlashlight(true)
+            command.contains("turn off flashlight") || command.contains("switch off flashlight") || command.contains("turn flashlight off") || command.contains("switch flashlight off") || command == "torch off" -> setFlashlight(false)
             command.contains("open camera") -> openInstalledApp("camera")
             command.contains("open calculator") -> openInstalledApp("calculator")
             command.contains("wifi settings") || command.contains("wi-fi settings") -> openSystem("android.settings.panel.action.WIFI", "Wi-Fi")
@@ -352,7 +355,7 @@ class VoiceService : Service(), RecognitionListener {
     private fun scheduleRestart() {
         if (restarting || !running) return
         restarting = true
-        android.os.Handler(mainLooper).postDelayed({ restarting = false; if (running) beginRecognition() }, 1600)
+        android.os.Handler(mainLooper).postDelayed({ restarting = false; if (running) beginRecognition() }, 450)
     }
 
     override fun onError(error: Int) { scheduleRestart() }

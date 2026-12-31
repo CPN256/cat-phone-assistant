@@ -7,8 +7,6 @@ import android.content.Intent
 import android.content.IntentFilter
 import android.graphics.Color
 import android.graphics.PixelFormat
-import android.graphics.Typeface
-import android.graphics.drawable.GradientDrawable
 import android.os.Build
 import android.os.IBinder
 import android.provider.Settings
@@ -35,11 +33,10 @@ class FloatingCatService : Service() {
     private val updates = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) {
             val done = intent?.getBooleanExtra("completed", false) ?: false
-            status?.text = if (done) "✦ DONE ✦" else "CAT"
+            status?.text = if (done) "DONE" else "CAT"
             hero?.animate()?.cancel()
             hero?.animate()?.rotation(if (done) 360f else 0f)
-                ?.scaleX(if (done) 1.18f else 1f)
-                ?.scaleY(if (done) 1.18f else 1f)
+                ?.scaleX(if (done) 1.16f else 1f)?.scaleY(if (done) 1.16f else 1f)
                 ?.setDuration(850)?.start()
             if (done) hero?.postDelayed({
                 status?.text = "CAT"
@@ -53,83 +50,62 @@ class FloatingCatService : Service() {
         if (!Settings.canDrawOverlays(this)) { stopSelf(); return }
         windowManager = getSystemService(WINDOW_SERVICE) as WindowManager
         buildHero()
-        val filter = IntentFilter("com.catcpn.catphone.CAT_UPDATE")
-        ContextCompat.registerReceiver(this, updates, filter, ContextCompat.RECEIVER_NOT_EXPORTED)
+        ContextCompat.registerReceiver(this, updates, IntentFilter("com.catcpn.catphone.CAT_UPDATE"), ContextCompat.RECEIVER_NOT_EXPORTED)
     }
 
     private fun buildHero() {
         val root = FrameLayout(this)
-        val halo = android.view.View(this).apply {
-            background = GradientDrawable().apply {
-                shape = GradientDrawable.OVAL
-                setColor(Color.argb(45, 45, 255, 85))
-                setStroke(dp(2), Color.rgb(90, 255, 65))
-            }
-        }
-        root.addView(halo, FrameLayout.LayoutParams(dp(76), dp(76), Gravity.CENTER))
         val cat = ImageView(this).apply {
             setImageResource(R.drawable.cat_guardian_hero)
             scaleType = ImageView.ScaleType.FIT_CENTER
-            contentDescription = "Guardian CAT superhero companion"
-            elevation = dp(8).toFloat()
+            contentDescription = "Guardian CAT superhero"
+            setColorFilter(Color.WHITE, android.graphics.PorterDuff.Mode.SRC_ATOP)
+            clearColorFilter()
+            elevation = dp(12).toFloat()
         }
-        root.addView(cat, FrameLayout.LayoutParams(dp(70), dp(70), Gravity.CENTER))
+        root.addView(cat, FrameLayout.LayoutParams(dp(76), dp(76), Gravity.CENTER))
         val label = TextView(this).apply {
             text = "CAT"
-            setTextColor(Color.rgb(150, 255, 75))
-            textSize = 10f
-            typeface = Typeface.DEFAULT_BOLD
+            setTextColor(Color.rgb(156, 255, 66))
+            textSize = 9f
+            typeface = android.graphics.Typeface.DEFAULT_BOLD
             gravity = Gravity.CENTER
             setShadowLayer(8f, 0f, 0f, Color.GREEN)
         }
-        root.addView(label, FrameLayout.LayoutParams(dp(72), dp(20), Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL))
+        root.addView(label, FrameLayout.LayoutParams(dp(76), dp(14), Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL))
         status = label
 
         root.setOnTouchListener { _, event ->
             val p = params ?: return@setOnTouchListener false
             when (event.action) {
                 MotionEvent.ACTION_DOWN -> {
-                    downX = event.rawX
-                    downY = event.rawY
-                    startX = p.x
-                    startY = p.y
-                    dragged = false
+                    downX = event.rawX; downY = event.rawY
+                    startX = p.x; startY = p.y; dragged = false
                     true
                 }
                 MotionEvent.ACTION_MOVE -> {
                     val dx = (event.rawX - downX).toInt()
                     val dy = (event.rawY - downY).toInt()
                     if (abs(dx) > dp(4) || abs(dy) > dp(4)) dragged = true
-                    p.x = startX + dx
-                    p.y = startY + dy
+                    p.x = startX + dx; p.y = startY + dy
                     try { windowManager.updateViewLayout(root, p) } catch (_: Exception) {}
                     true
                 }
                 MotionEvent.ACTION_UP -> {
-                    if (!dragged) {
-                        val open = Intent(this, MainActivity::class.java)
-                            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
-                        startActivity(open)
-                    }
+                    if (!dragged) startActivity(Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP))
                     true
                 }
                 else -> true
             }
         }
 
-        val type = if (Build.VERSION.SDK_INT >= 26) WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
-            else WindowManager.LayoutParams.TYPE_PHONE
+        val type = if (Build.VERSION.SDK_INT >= 26) WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY else WindowManager.LayoutParams.TYPE_PHONE
         val layout = WindowManager.LayoutParams(
-            dp(88), dp(96), type,
+            dp(82), dp(92), type,
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
             PixelFormat.TRANSLUCENT
-        ).apply {
-            gravity = Gravity.TOP or Gravity.START
-            x = dp(18)
-            y = dp(180)
-        }
-        params = layout
-        hero = root
+        ).apply { gravity = Gravity.TOP or Gravity.START; x = dp(18); y = dp(180) }
+        params = layout; hero = root
         windowManager.addView(root, layout)
         root.alpha = 0f
         root.translationY = dp(-90).toFloat()
@@ -137,15 +113,12 @@ class FloatingCatService : Service() {
     }
 
     private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
-
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int = START_STICKY
-
     override fun onDestroy() {
         try { unregisterReceiver(updates) } catch (_: Exception) {}
         hero?.let { try { windowManager.removeView(it) } catch (_: Exception) {} }
         hero = null
         super.onDestroy()
     }
-
     override fun onBind(intent: Intent?): IBinder? = null
 }

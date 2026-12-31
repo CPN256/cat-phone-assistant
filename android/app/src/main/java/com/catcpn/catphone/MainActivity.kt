@@ -12,6 +12,8 @@ import androidx.compose.animation.core.*
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.res.painterResource
+import androidx.compose.foundation.Image
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -47,7 +49,7 @@ class MainActivity : ComponentActivity() {
                         Text("CAT", color = Neon, fontSize = 18.sp, fontWeight = FontWeight.Black, letterSpacing = 8.sp)
                         Spacer(Modifier.height(22.dp))
                         Box(Modifier.size(190.dp).scale(if (cinematic) pulse else 1f).background(Color(0xFF132817), CircleShape), contentAlignment = Alignment.Center) {
-                            Text("CΛT", color = Neon, fontSize = 48.sp, fontWeight = FontWeight.ExtraBold)
+                            Image(painter = painterResource(id = R.drawable.cat_face), contentDescription = "CAT neon face", modifier = Modifier.size(166.dp))
                         }
                         Spacer(Modifier.height(24.dp))
                         Text(if (cinematic) "CAT IS AWAKE" else "YOUR COMMAND CENTRE", color = Color.White, fontSize = 23.sp, fontWeight = FontWeight.Bold)

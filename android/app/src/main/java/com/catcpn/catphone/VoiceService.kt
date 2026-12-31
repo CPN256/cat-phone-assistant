@@ -4,6 +4,7 @@ import android.app.*
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.media.AudioManager
+import android.hardware.camera2.CameraManager
 import android.net.Uri
 import android.os.Bundle
 import android.os.IBinder
@@ -78,7 +79,10 @@ class VoiceService : Service(), RecognitionListener {
 
     override fun onResults(results: Bundle?) {
         val phrase = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull()?.trim()?.lowercase(Locale.getDefault()).orEmpty()
-        if (phrase.isNotBlank()) processCommand(phrase)
+        val normalized = phrase
+            .replace(Regex("^(hey\\s+)?cat[,:]?\\s*"), "")
+            .replace(Regex("^(please\\s+)"), "")
+        if (normalized.isNotBlank()) processCommand(normalized)
         if (running) scheduleRestart()
     }
 
@@ -107,6 +111,10 @@ class VoiceService : Service(), RecognitionListener {
             command.contains("volume down") || command == "decrease volume" -> changeVolume(AudioManager.ADJUST_LOWER, "Volume decreased.")
             command.contains("mute volume") || command == "mute" -> changeVolume(AudioManager.ADJUST_MUTE, "Media volume muted.")
             command.contains("unmute") -> changeVolume(AudioManager.ADJUST_UNMUTE, "Media volume unmuted.")
+            command.contains("turn on flashlight") || command.contains("switch on flashlight") || command.contains("torch on") -> setFlashlight(true)
+            command.contains("turn off flashlight") || command.contains("switch off flashlight") || command.contains("torch off") -> setFlashlight(false)
+            command.contains("open camera") -> openInstalledApp("camera")
+            command.contains("open calculator") -> openInstalledApp("calculator")
             command.contains("wifi settings") || command.contains("wi-fi settings") -> openSystem("android.settings.panel.action.WIFI", "Wi-Fi")
             command.contains("bluetooth settings") -> openSystem(android.provider.Settings.ACTION_BLUETOOTH_SETTINGS, "Bluetooth")
             command.contains("display settings") || command.contains("screen settings") -> openSystem(android.provider.Settings.ACTION_DISPLAY_SETTINGS, "display")
@@ -191,6 +199,16 @@ class VoiceService : Service(), RecognitionListener {
         } catch (_: Exception) { updateStatus("That settings screen isn't available on this Android version.") }
     }
 
+    private fun setFlashlight(enabled: Boolean) {
+        try {
+            val camera = getSystemService(CAMERA_SERVICE) as CameraManager
+            val id = camera.cameraIdList.firstOrNull { camera.getCameraCharacteristics(it).get(android.hardware.camera2.CameraCharacteristics.FLASH_INFO_AVAILABLE) == true }
+            if (id == null) { updateStatus("This device has no available flashlight."); return }
+            camera.setTorchMode(id, enabled)
+            updateStatus(if (enabled) "Flashlight switched on." else "Flashlight switched off.", true)
+        } catch (_: Exception) { updateStatus("Android could not change the flashlight. Check camera permission and device settings.") }
+    }
+
     private fun changeVolume(direction: Int, message: String) {
         try {
             (getSystemService(AUDIO_SERVICE) as AudioManager).adjustStreamVolume(AudioManager.STREAM_MUSIC, direction, 0)
@@ -206,7 +224,7 @@ class VoiceService : Service(), RecognitionListener {
     }
 
     private fun showHelp() {
-        updateStatus("I can open installed apps, search the web, visit websites, open system settings, adjust media volume, tell the time and date, open the dialer, prepare SMS or WhatsApp drafts, and return to the home screen.")
+        updateStatus("I can open installed apps, search the web, visit websites, open system settings, adjust media volume, control the flashlight, tell the time and date, open the dialer, prepare SMS or WhatsApp drafts, and return to the home screen.")
     }
 
     private fun wakeCat() {
@@ -237,7 +255,7 @@ class VoiceService : Service(), RecognitionListener {
     private fun scheduleRestart() {
         if (restarting || !running) return
         restarting = true
-        android.os.Handler(mainLooper).postDelayed({ restarting = false; if (running) beginRecognition() }, 650)
+        android.os.Handler(mainLooper).postDelayed({ restarting = false; if (running) beginRecognition() }, 1600)
     }
 
     override fun onError(error: Int) { scheduleRestart() }

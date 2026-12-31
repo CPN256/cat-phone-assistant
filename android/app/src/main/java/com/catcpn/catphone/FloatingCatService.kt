@@ -68,7 +68,7 @@ class FloatingCatService : Service() {
         }
         root.addView(halo, FrameLayout.LayoutParams(dp(76), dp(76), Gravity.CENTER))
         val cat = ImageView(this).apply {
-            setImageResource(R.drawable.cat_face)
+            setImageResource(R.drawable.cat_guardian_hero)
             scaleType = ImageView.ScaleType.FIT_CENTER
             contentDescription = "Guardian CAT superhero companion"
             elevation = dp(8).toFloat()

@@ -51,7 +51,7 @@ module.exports = async function handler(req, res) {
   else previous.count += 1;
 
   try {
-    const upstream = await fetch("https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(process.env.GEMINI_MODEL || "gemini-3.8-flash")}:generateContent", {
+    const upstream = await fetch(""https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(process.env.GEMINI_MODEL || "gemini-3.8-flash") + ":generateContent"", {
       method: "POST",
       headers: {
         "x-goog-api-key": apiKey,

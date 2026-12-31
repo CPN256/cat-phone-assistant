@@ -51,13 +51,13 @@ function helpText(){return [
 'NOT YET AVAILABLE: read notifications, send messages, make calls, lock phone, change system volume, control flashlight, continuous background wake-word, read local files, sync devices, and full Android settings control. These need native Android integration and permissions.'
 ].join('\n')}
 function answer(q){
- const raw=q.trim(),l=raw.toLowerCase().replace(/[?.!]+$/,'');
+ const raw=q.trim().replace(/^cat[,:\s]+/i,''),l=raw.toLowerCase().replace(/[?.!]+$/,'');
  let m;
  if(/^(help|show commands|list commands|what can you do|command guide)$/.test(l))return helpText();
  if(/^(introduce yourself|who are you)$/.test(l))return 'I am CAT, your personal phone assistant. I can manage local memories and tasks, speak replies, open browser pages and perform a few other built-in actions. Some advanced phone controls need a native Android version.';
  if(/^(repeat that|say that again)$/.test(l))return lastReply||'I have not replied yet.';
  if(/^(stop speaking|be quiet|stop voice)$/.test(l)){if('speechSynthesis'in window)speechSynthesis.cancel();return 'Voice playback stopped.'}
- if(l.startsWith('remember that ')||l.startsWith('save a note ')){const v=raw.slice(raw.toLowerCase().startsWith('remember that ')?14:13).trim();if(!v)return 'Tell me what you want me to remember.';memories.push({text:v,important:false});write('memories',memories);renderMemories();return 'Saved to CAT memory on this phone.'}
+ if(l.startsWith('remember that ')||l.startsWith('save a note ')){const v=raw.replace(/^(remember that|save a note)\s+/i,'').trim();if(!v)return 'Tell me what you want me to remember.';memories.push({text:v,important:false});write('memories',memories);renderMemories();return 'Saved to CAT memory on this phone.'}
  if(/^(what do you remember|show my memories|list memories)$/.test(l))return memories.length?'Saved memories:\n'+memories.map((x,i)=>(i+1)+'. '+(x.important?'★ ':'')+x.text).join('\n'):'You have no saved memories yet.';
  if((m=l.match(/^(find my note about|search memories for|find memory)\s+(.+)$/))){const hits=memories.map((x,i)=>({...x,index:i})).filter(x=>x.text.toLowerCase().includes(m[2]));return hits.length?hits.map(x=>(x.index+1)+'. '+x.text).join('\n'):'I could not find a matching memory.'}
  if((m=l.match(/^(forget|delete) memory\s+(\d+)$/))){const i=Number(m[2])-1;if(!memories[i])return 'I could not find that memory number.';memories.splice(i,1);write('memories',memories);renderMemories();return 'Memory deleted.'}

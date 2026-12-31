@@ -17,6 +17,7 @@ class VoiceService : Service(), RecognitionListener {
     private var restarting = false
     private var tts: TextToSpeech? = null
     @Volatile private var ttsReady = false
+    private var pendingSpeech: String? = null
     private val channelId = "cat_voice_status"
     companion object { @Volatile var running = false }
 
@@ -114,9 +115,13 @@ class VoiceService : Service(), RecognitionListener {
 
     private fun speak(message: String) {
         if (ttsReady) tts?.speak(message, TextToSpeech.QUEUE_FLUSH, null, "cat-reply-${System.currentTimeMillis()}")
+        else pendingSpeech = message
     }
 
-    private fun updateStatus(message: String) {
+    private fun updateStatus(message: String, completed: Boolean = false) {
+        val update = Intent("com.catcpn.catphone.CAT_UPDATE").setPackage(packageName)
+            .putExtra("message", message).putExtra("completed", completed)
+        sendBroadcast(update)
         speak(message)
         val notification = NotificationCompat.Builder(this, channelId).setSmallIcon(android.R.drawable.ic_btn_speak_now)
             .setContentTitle("CAT voice assistant").setContentText(message.take(110)).setOngoing(true).build()

@@ -105,6 +105,14 @@ class VoiceService : Service(), RecognitionListener {
             command.startsWith("send sms ") -> composeSms(command.removePrefix("send sms ").trim())
             command.startsWith("share on whatsapp ") -> shareWhatsApp(command.removePrefix("share on whatsapp ").trim())
             command.startsWith("whatsapp ") -> shareWhatsApp(command.removePrefix("whatsapp ").trim())
+            command.startsWith("set alarm ") || command.startsWith("wake me at ") -> setAlarm(command)
+            command.startsWith("set timer ") || command.startsWith("start timer ") -> setTimer(command)
+            command.startsWith("navigate to ") || command.startsWith("directions to ") || command.startsWith("find directions to ") -> openMaps(command.substringAfter(" to ").trim())
+            command.startsWith("weather ") || command.startsWith("what is the weather") || command.startsWith("what's the weather") -> searchWeb(command)
+            command.startsWith("take a note ") || command.startsWith("note ") || command.startsWith("remember this ") -> createNote(command.substringAfter(" ").trim())
+            command.startsWith("email ") || command.startsWith("compose email ") -> composeEmail(command.substringAfter("email ").trim())
+            command.startsWith("add calendar event ") || command.startsWith("create calendar event ") -> addCalendarEvent(command.substringAfter("event ").trim())
+            command.contains("battery level") || command == "battery status" || command == "how much battery" -> reportBattery()
             command.contains("what time") || command == "time" -> updateStatus("It is " + java.text.SimpleDateFormat("h:mm a", Locale.getDefault()).format(java.util.Date()))
             command.contains("what date") || command.contains("what day") || command == "date" -> updateStatus("Today is " + java.text.SimpleDateFormat("EEEE, d MMMM yyyy", Locale.getDefault()).format(java.util.Date()))
             command.contains("volume up") || command == "increase volume" -> changeVolume(AudioManager.ADJUST_RAISE, "Volume increased.")
@@ -223,8 +231,90 @@ class VoiceService : Service(), RecognitionListener {
         } catch (_: Exception) { updateStatus("I couldn't open the home screen.") }
     }
 
+    private fun setAlarm(command: String) {
+        val timeText = command.substringAfter(" at ", "").ifBlank { command.substringAfter("alarm for ", "") }.trim()
+        val match = Regex("(\\d{1,2})(?::(\\d{2}))?\\s*(am|pm)?", RegexOption.IGNORE_CASE).find(timeText)
+        if (match == null) { updateStatus("Say, for example, set alarm for 6:30 AM."); return }
+        var hour = match.groupValues[1].toIntOrNull() ?: return
+        val minute = match.groupValues[2].toIntOrNull() ?: 0
+        val meridiem = match.groupValues[3].lowercase(Locale.ROOT)
+        if (minute !in 0..59 || hour !in 1..12) { updateStatus("That alarm time is not valid."); return }
+        if (meridiem == "pm" && hour < 12) hour += 12
+        if (meridiem == "am" && hour == 12) hour = 0
+        try {
+            val intent = Intent(android.provider.AlarmClock.ACTION_SET_ALARM)
+                .putExtra(android.provider.AlarmClock.EXTRA_HOUR, hour)
+                .putExtra(android.provider.AlarmClock.EXTRA_MINUTES, minute)
+                .putExtra(android.provider.AlarmClock.EXTRA_MESSAGE, "CAT reminder")
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            startActivity(intent)
+            updateStatus("Alarm screen opened for your review. Save it in your clock app.", true)
+        } catch (_: Exception) { updateStatus("I couldn't open the alarm app.") }
+    }
+
+    private fun setTimer(command: String) {
+        val amount = Regex("(\\d+)").find(command)?.value?.toIntOrNull()
+        if (amount == null || amount <= 0) { updateStatus("Say, for example, set timer for 5 minutes."); return }
+        val seconds = when {
+            command.contains("hour") -> amount * 3600
+            command.contains("second") -> amount
+            else -> amount * 60
+        }
+        try {
+            startActivity(Intent(android.provider.AlarmClock.ACTION_SET_TIMER)
+                .putExtra(android.provider.AlarmClock.EXTRA_LENGTH, seconds)
+                .putExtra(android.provider.AlarmClock.EXTRA_MESSAGE, "CAT timer")
+                .putExtra(android.provider.AlarmClock.EXTRA_SKIP_UI, false)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            updateStatus("Timer screen opened. Confirm the timer in your clock app.", true)
+        } catch (_: Exception) { updateStatus("I couldn't open the timer app.") }
+    }
+
+    private fun openMaps(place: String) {
+        if (place.isBlank()) { updateStatus("Tell me where you want directions to."); return }
+        openUrl("geo:0,0?q=" + URLEncoder.encode(place, "UTF-8"), "Opening map directions for $place.")
+    }
+
+    private fun createNote(note: String) {
+        if (note.isBlank()) { updateStatus("Tell me what you want to put in the note."); return }
+        try {
+            startActivity(Intent(Intent.ACTION_SEND).setType("text/plain")
+                .putExtra(Intent.EXTRA_SUBJECT, "Note from CAT")
+                .putExtra(Intent.EXTRA_TEXT, note)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            updateStatus("Your note is ready to save in an app you choose.", true)
+        } catch (_: Exception) { updateStatus("I couldn't open an app to save that note.") }
+    }
+
+    private fun composeEmail(details: String) {
+        try {
+            val intent = Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:"))
+                .putExtra(Intent.EXTRA_SUBJECT, "Message prepared with CAT")
+                .putExtra(Intent.EXTRA_TEXT, details)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            startActivity(intent)
+            updateStatus("Email draft opened. Add the recipient, review, and send it yourself.", true)
+        } catch (_: Exception) { updateStatus("No email app is available.") }
+    }
+
+    private fun addCalendarEvent(title: String) {
+        if (title.isBlank()) { updateStatus("Tell me the event title."); return }
+        try {
+            startActivity(Intent(Intent.ACTION_INSERT, android.provider.CalendarContract.Events.CONTENT_URI)
+                .putExtra(android.provider.CalendarContract.Events.TITLE, title)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            updateStatus("Calendar event form opened. Add the date and time, then save it.", true)
+        } catch (_: Exception) { updateStatus("No calendar app is available.") }
+    }
+
+    private fun reportBattery() {
+        val manager = getSystemService(BATTERY_SERVICE) as android.os.BatteryManager
+        val level = manager.getIntProperty(android.os.BatteryManager.BATTERY_PROPERTY_CAPACITY)
+        updateStatus(if (level in 0..100) "Battery level is $level percent." else "Battery level is unavailable.")
+    }
+
     private fun showHelp() {
-        updateStatus("I can open installed apps, search the web, visit websites, open system settings, adjust media volume, control the flashlight, tell the time and date, open the dialer, prepare SMS or WhatsApp drafts, and return to the home screen.")
+        updateStatus("CAT commands: open an app; search for something; visit a website; call a number to open the dialer; prepare SMS or WhatsApp text; set alarm for 6:30 AM; set timer for 5 minutes; navigate to a place; check weather by searching; take a note; compose email; add calendar event; check battery; control flashlight and media volume; open settings; ask time or date; say stop listening.")
     }
 
     private fun wakeCat() {

@@ -4,7 +4,7 @@ plugins {
     id("org.jetbrains.kotlin.plugin.compose")
 }
 
-val catBrainUrl = providers.gradleProperty("CAT_BRAIN_URL").orElse("").get()
+val catBrainUrl = providers.gradleProperty("CAT_BRAIN_URL").orElse("https://cat-phone-assistant-oundo-nelsons-projects.vercel.app/api/chat").get()
 val escapedCatBrainUrl = catBrainUrl.replace("\\", "\\\\").replace("\"", "\\\"")
 
 android {

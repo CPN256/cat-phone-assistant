@@ -11,7 +11,7 @@ import java.util.concurrent.Executors
  * Local phone commands continue to work when this endpoint is unavailable.
  */
 object CatBrainClient {
-    private val executor = Executors.newSingleThreadExecutor()
+    private val executor = Executors.newCachedThreadPool()
 
     fun ask(message: String, callback: (String?, String?) -> Unit) {
         executor.execute {
@@ -24,8 +24,8 @@ object CatBrainClient {
                 }
                 connection = (URL(endpoint).openConnection() as HttpURLConnection).apply {
                     requestMethod = "POST"
-                    connectTimeout = 10000
-                    readTimeout = 35000
+                    connectTimeout = 5000
+                    readTimeout = 20000
                     doOutput = true
                     setRequestProperty("Content-Type", "application/json; charset=utf-8")
                     setRequestProperty("Accept", "application/json")

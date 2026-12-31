@@ -25,6 +25,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
+import kotlinx.coroutines.delay
 
 private val Neon = Color(0xFF9CFF42)
 private val Deep = Color(0xFF050806)
@@ -39,6 +40,8 @@ class MainActivity : ComponentActivity() {
         setContent {
             var listening by remember { mutableStateOf(VoiceService.running) }
             var cinematic by remember { mutableStateOf(intent.getBooleanExtra("cat_wake", false)) }
+            var booting by remember { mutableStateOf(true) }
+            LaunchedEffect(Unit) { delay(1600); booting = false }
             val pulse by rememberInfiniteTransition(label = "cat-pulse").animateFloat(
                 initialValue = 0.94f, targetValue = 1.06f,
                 animationSpec = infiniteRepeatable(tween(1100), RepeatMode.Reverse), label = "pulse"
@@ -48,13 +51,13 @@ class MainActivity : ComponentActivity() {
                     Column(Modifier.fillMaxWidth().padding(24.dp).align(Alignment.Center), horizontalAlignment = Alignment.CenterHorizontally) {
                         Text("CAT", color = Neon, fontSize = 18.sp, fontWeight = FontWeight.Black, letterSpacing = 8.sp)
                         Spacer(Modifier.height(22.dp))
-                        Box(Modifier.size(190.dp).scale(if (cinematic) pulse else 1f).background(Color(0xFF132817), CircleShape), contentAlignment = Alignment.Center) {
+                        Box(Modifier.size(190.dp).scale(if (cinematic || booting) pulse else 1f).background(Color(0xFF132817), CircleShape), contentAlignment = Alignment.Center) {
                             Image(painter = painterResource(id = R.drawable.cat_face), contentDescription = "CAT neon face", modifier = Modifier.size(166.dp))
                         }
                         Spacer(Modifier.height(24.dp))
-                        Text(if (cinematic) "CAT IS AWAKE" else "YOUR COMMAND CENTRE", color = Color.White, fontSize = 23.sp, fontWeight = FontWeight.Bold)
+                        Text(when { booting -> "INITIALIZING CAT"; cinematic -> "CAT IS AWAKE"; else -> "YOUR COMMAND CENTRE" }, color = Color.White, fontSize = 23.sp, fontWeight = FontWeight.Bold)
                         Spacer(Modifier.height(8.dp))
-                        Text(if (listening) "Wake phrase monitoring is active" else "Tap below to enable voice activation", color = Color(0xFFB8C9B7))
+                        Text(if (booting) "Waking your personal assistant..." else if (listening) "Wake phrase monitoring is active" else "Tap below to enable voice activation", color = Color(0xFFB8C9B7))
                         Spacer(Modifier.height(28.dp))
                         Button(onClick = {
                             if (listening) {

@@ -27,7 +27,11 @@ class VoiceService : Service(), RecognitionListener {
         running = true
         tts = TextToSpeech(applicationContext) { status ->
             ttsReady = status == TextToSpeech.SUCCESS
-            if (ttsReady) tts?.language = Locale.getDefault()
+            if (ttsReady) {
+                tts?.language = Locale.getDefault()
+                pendingSpeech?.let { tts?.speak(it, TextToSpeech.QUEUE_FLUSH, null, "cat-ready") }
+                pendingSpeech = null
+            }
         }
         beginRecognition()
     }
@@ -103,7 +107,7 @@ class VoiceService : Service(), RecognitionListener {
         val launch = packageManager.getLaunchIntentForPackage(match.activityInfo.packageName)
         if (launch != null) {
             launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-            try { startActivity(launch); updateStatus("Opening " + match.loadLabel(packageManager) + ".") }
+            try { startActivity(launch); updateStatus("Opening " + match.loadLabel(packageManager) + ". Task complete!", true) }
             catch (_: Exception) { updateStatus("Android blocked opening that app from the background. Open CAT and try again.") }
         }
     }

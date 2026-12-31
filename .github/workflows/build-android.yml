@@ -20,7 +20,7 @@ jobs:
         with:
           gradle-version: "8.9"
       - name: Build debug APK
-        run: gradle -p android :app:assembleDebug -PCAT_BRAIN_URL="${{ vars.CAT_BRAIN_URL }}"
+        run: gradle -p android :app:assembleDebug
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:

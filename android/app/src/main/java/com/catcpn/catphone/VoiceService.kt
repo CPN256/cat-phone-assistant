@@ -97,7 +97,7 @@ class VoiceService : Service(), RecognitionListener {
         val c = command.trim().lowercase(Locale.ROOT)
         return c.startsWith("open ") ||
             c.startsWith("launch ") ||
-            c.startsWith("start app ") ||
+            c.startsWith("start ") ||
             c.startsWith("run app ") ||
             c.startsWith("search for ") ||
             c.startsWith("search the web for ") ||

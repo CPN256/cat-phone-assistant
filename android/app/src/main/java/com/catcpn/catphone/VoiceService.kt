@@ -79,9 +79,14 @@ class VoiceService : Service(), RecognitionListener {
 
     override fun onResults(results: Bundle?) {
         val phrase = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull()?.trim()?.lowercase(Locale.getDefault()).orEmpty()
-        val normalized = phrase
+        var normalized = phrase
             .replace(Regex("^(hey\\s+)?cat[,:]?\\s*"), "")
-            .replace(Regex("^(please\\s+|can you\\s+|could you\\s+|would you\\s+|i want you to\\s+)"), "")
+        val politePrefix = Regex("^(please\\s+|can you please\\s+|could you please\\s+|can you\\s+|could you\\s+|would you\\s+|i want you to\\s+)+")
+        repeat(3) { normalized = normalized.replace(politePrefix, "") }
+        normalized = normalized
+            .replace(Regex("^(open|launch|start|run) the app\\s+"), "$1 ")
+            .replace(Regex("\\s+(please|for me|now)$"), "")
+            .trim()
         if (normalized.isNotBlank()) processCommand(normalized)
         if (running) scheduleRestart()
     }
